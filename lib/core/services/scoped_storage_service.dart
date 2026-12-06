@@ -34,6 +34,11 @@ abstract class ScopedStorageService {
     required String mimeType,
     required String subFolder,
   });
+
+  Future<bool> openFileUri({
+    required String uri,
+    required String mimeType,
+  });
 }
 
 class PlatformScopedStorageService implements ScopedStorageService {
@@ -103,6 +108,21 @@ class PlatformScopedStorageService implements ScopedStorageService {
       displayPath: targetFile.path,
       usedMediaStore: false,
     );
+  }
+
+  @override
+  Future<bool> openFileUri({
+    required String uri,
+    required String mimeType,
+  }) async {
+    if (!kIsWeb && Platform.isAndroid) {
+      final opened = await _channel.invokeMethod<bool>(
+        'openUri',
+        <String, dynamic>{'uri': uri, 'mimeType': mimeType},
+      );
+      return opened ?? false;
+    }
+    return false;
   }
 
   ScopedStorageSaveResult _parseChannelResult(

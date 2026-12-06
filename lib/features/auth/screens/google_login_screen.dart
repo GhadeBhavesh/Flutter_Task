@@ -409,7 +409,7 @@ class _FloatingFeedbackCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 268,
+      width: 296,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.surfaceLowest,
@@ -484,13 +484,16 @@ class _FloatingFeedbackCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Container(
-            padding: const EdgeInsets.all(12),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: AppColors.surfaceLow,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: const Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              runSpacing: 6,
               children: <Widget>[
                 _CardChip(icon: Icons.person_outline, label: 'Details'),
                 _CardChip(icon: Icons.edit_note_rounded, label: 'Issue'),

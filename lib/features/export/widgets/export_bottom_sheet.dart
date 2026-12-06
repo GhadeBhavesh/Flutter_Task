@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:task/app/theme/app_theme.dart';
 import 'package:task/core/models/device_owner.dart';
+import 'package:task/core/services/csv_export_service.dart';
+import 'package:task/core/services/service_locator.dart';
 import 'package:task/features/export/bloc/export_bloc.dart';
 import 'package:task/features/export/bloc/export_event.dart';
 import 'package:task/features/export/bloc/export_state.dart';
@@ -329,7 +331,33 @@ class _ExportSuccessView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
-        ElevatedButton(onPressed: onDone, child: const Text('Done')),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  final opened = await getIt<CsvExportService>()
+                      .openExportedFile(result.uri);
+                  if (!opened && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Saved in Downloads. No CSV viewer app found to open it.',
+                        ),
+                      ),
+                    );
+                  }
+                },
+                icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                label: const Text('Open CSV'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: ElevatedButton(onPressed: onDone, child: const Text('Done')),
+            ),
+          ],
+        ),
       ],
     );
   }

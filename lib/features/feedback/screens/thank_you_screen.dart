@@ -93,11 +93,17 @@ class _ThankYouScreenState extends State<ThankYouScreen>
       },
       child: Scaffold(
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-            child: Column(
-              children: <Widget>[
-                const Spacer(),
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - 48,
+                ),
+                child: IntrinsicHeight(
+                  child: Column(
+                    children: <Widget>[
+                      const Spacer(),
                 SizedBox(
                   width: 116,
                   height: 116,
@@ -381,6 +387,9 @@ class _ThankYouScreenState extends State<ThankYouScreen>
             ),
           ),
         ),
+      ),
+    ),
+  ),
       ),
     );
   }

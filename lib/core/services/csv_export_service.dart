@@ -29,7 +29,7 @@ class CsvExportService {
 
   final ScopedStorageService _scopedStorageService;
 
-  static const String exportsSubFolder = 'PulseFeedback/Exports';
+  static const String exportsSubFolder = '';
 
   static const List<String> headers = <String>[
     'Device Owner',
@@ -94,5 +94,9 @@ class CsvExportService {
       usedMediaStore: saved.usedMediaStore,
       csvPreview: csvContent,
     );
+  }
+
+  Future<bool> openExportedFile(String uri) {
+    return _scopedStorageService.openFileUri(uri: uri, mimeType: 'text/csv');
   }
 }

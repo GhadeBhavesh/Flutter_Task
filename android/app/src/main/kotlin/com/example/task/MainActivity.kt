@@ -1,6 +1,7 @@
 package com.example.task
 
 import android.content.ContentValues
+import android.content.Intent
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -81,6 +82,26 @@ class MainActivity : FlutterFragmentActivity() {
                         result.success(saved)
                     } catch (e: Exception) {
                         result.error("STORAGE_ERROR", e.message, null)
+                    }
+                }
+
+                "openUri" -> {
+                    val uriString = call.argument<String>("uri")
+                    val mimeType = call.argument<String>("mimeType") ?: "text/csv"
+                    if (uriString.isNullOrBlank()) {
+                        result.error("INVALID_ARGS", "uri is required", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(Uri.parse(uriString), mimeType)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(Intent.createChooser(intent, "Open exported report"))
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.success(false)
                     }
                 }
 

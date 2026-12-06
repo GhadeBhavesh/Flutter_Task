@@ -97,12 +97,13 @@ void main() {
     'completes 5-screen flow from Google Login through Thank You redirect',
     (tester) async {
       await tester.pumpWidget(const PulseFeedbackApp());
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
 
       // Screen 1: Google Login Screen
       expect(find.text('Continue with Google'), findsOneWidget);
       await tester.tap(find.text('Continue with Google'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 400));
 
       // Screen 2: User Details Screen
       expect(find.text("Who's reporting?"), findsOneWidget);
@@ -135,7 +136,7 @@ void main() {
 
       // Auto-redirect after 4 seconds back to User Details Screen
       await tester.pump(const Duration(seconds: 4));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.text("Who's reporting?"), findsOneWidget);
       verify(() => databaseService.insertFeedbackEntry(any())).called(1);
