@@ -1,28 +1,58 @@
-# PulseFeedback — Flutter User Feedback Collection App
+# BugTrack — Flutter User Feedback Collection App
 
-A clean, animated Flutter application for authenticated device owners to collect structured user feedback with screenshots/videos, persist everything in local SQLite, store media and CSV exports in Android Scoped Storage (`Downloads`), and guard CSV exports behind biometric / device password authentication.
+A production-ready Flutter application for authenticated device owners to collect structured user feedback with screenshots and videos, persist entries locally in SQLite and Cloud Firestore, store media and CSV exports in Android Scoped Storage (`Downloads`), and protect CSV exports behind biometric or device password authentication.
 
-## Architecture
-- **State Management**: `flutter_bloc` (`AuthBloc`, `FeedbackBloc`, `ExportBloc`)
-- **Dependency Injection**: `get_it` (`lib/core/services/service_locator.dart`)
-- **Local Persistence**: `sqflite` via dedicated `DatabaseService` (`lib/core/services/database_service.dart`)
-- **Authentication**: `firebase_auth` + `google_sign_in` (`lib/core/services/auth_service.dart`)
-- **Scoped Storage**: Native Android `MediaStore.Downloads` channel (`MainActivity.kt` + `ScopedStorageService`) saving media to `Download/PulseFeedback/Media` and CSV exports to `Download/PulseFeedback/Exports`
-- **Biometric Gate**: `local_auth` (`biometricOnly: false` supporting fingerprint/face + device password/PIN)
+## Features & Architecture
+- **State Management (`flutter_bloc`)**: `AuthBloc`, `FeedbackBloc`, `ExportBloc`, and `ThemeCubit` (Light/Dark mode).
+- **Dependency Injection (`get_it`)**: Centralized service registration in `lib/core/services/service_locator.dart`.
+- **Authentication**: Google Sign-In via `firebase_auth` + `google_sign_in` (owner-only access, with Offline Preview Mode fallback when Firebase config is absent).
+- **Data Persistence**:
+  - Local SQLite via `sqflite` (`AppDatabaseService` in `lib/core/services/database_service.dart`) for `device_owners`, `feedback_entries`, and `feedback_media`.
+  - Cloud Firestore sync (`CloudFirestoreSyncService` in `lib/core/services/firestore_sync_service.dart`) storing owner profiles and reports under `users/{uid}/feedback/{entryId}`.
+- **Scoped Storage & Notifications**:
+  - Native Android `MediaStore.Downloads` channel in `MainActivity.kt` paired with `PlatformScopedStorageService`.
+  - Requests runtime storage/notification permissions (`WRITE_EXTERNAL_STORAGE` on Android ≤ 12, `POST_NOTIFICATIONS` on Android 13+).
+  - Saves media attachments to `Download/PulseFeedback/Media/` and exported CSVs directly to `Download/`, posting a **Download complete** notification that opens the CSV on tap.
+- **Biometric Export Gate (`local_auth`)**: Requires fingerprint, face, or device PIN/password before generating and saving the CSV.
+- **Branding**: Custom `BugTrack` launcher icon (`mipmap-mdpi` to `mipmap-xxxhdpi`), adaptive light/dark Android launch splash screen, and animated in-app splash screen.
 
-## Five-Screen Flow
-1. **Google Login Screen** (`GoogleLoginScreen`) — Authenticates the device owner via Google Sign-In + Firebase Auth.
-2. **User Details Screen** (`UserDetailsScreen`) — Collects user name, email, and contact number; includes owner badge, biometric CSV Export button, and Sign Out.
-3. **Bug Description Screen** (`BugDescriptionScreen`) — Collects category, severity, summary, and detailed issue description.
-4. **Media Collection Screen** (`MediaCollectionScreen`) — Attaches gallery images, camera photos, or videos into Scoped Storage and submits to SQLite.
-5. **Thank You Screen** (`ThankYouScreen`) — Animated confirmation that automatically redirects back to `UserDetailsScreen`.
+## Five-Screen App Flow + Owner Dashboard
+1. **Google Login Screen** (`GoogleLoginScreen`) — Device owner authentication via Google Sign-In + theme toggle.
+2. **User Details Screen** (`UserDetailsScreen`) — Collects reporter name, signed-in Google email, 10-digit mobile number, and displays auto-detected device information.
+3. **Bug Description Screen** (`BugDescriptionScreen`) — Issue category grid (`App Crash`, `UI/Design Issue`, `Performance Issue`, `Login/Authentication`, `Other`), issue title, detailed description (`0 / 500`), and priority (`Low`, `Medium`, `High`).
+4. **Media Collection Screen** (`MediaCollectionScreen`) — Dashed upload dropzone, gallery/camera photo & video picker, 2-column attachment preview grid, and optional notes.
+5. **Thank You Screen** (`ThankYouScreen`) — Animated confirmation with submission summary card (`#BT-XXXX`) and 4-second auto-redirect back to User Details.
+6. **Owner Dashboard & Export** (`export_bottom_sheet.dart`) — Submissions summary, recent feedback list, biometric verification, CSV export, and **Open CSV** action.
 
 ## CSV Export Format
 Headers:
-`Device Owner,User Details,Bug/Issue,User Device,Description and Media Links`
+```csv
+Device Owner,User Details,Bug/Issue,User Device,Description and Media Links
+```
 
-## Firebase Setup (for Google Sign-In)
-1. Create a Firebase project and enable **Google** under *Authentication → Sign-in method*.
+## Getting Started
+
+### Prerequisites
+- Flutter SDK (`3.44.1` / Dart `3.12.1`)
+- Android Studio / Android SDK (minSdk `24`)
+
+### Firebase Setup
+1. Create a Firebase project and enable **Google** under **Authentication → Sign-in method** and **Cloud Firestore**.
 2. Register Android package `com.example.task` with your debug/release SHA-1 fingerprint.
-3. Download `google-services.json` and place it in `android/app/google-services.json`.
-   (The Gradle build automatically applies `com.google.gms.google-services` when `google-services.json` is present.)
+3. Place `google-services.json` at `android/app/google-services.json` (Gradle automatically applies `com.google.gms.google-services` when present).
+
+### Build & Verify
+```sh
+flutter pub get
+flutter analyze
+flutter test
+```
+
+#### Optimized Release APKs (Split per ABI with R8 Shrinking)
+```sh
+flutter build apk --release --split-per-abi
+```
+Outputs smaller per-architecture APKs (~17–21 MB each) in `build/app/outputs/flutter-apk/` instead of the ~51.7 MB universal APK. For Play Store distribution:
+```sh
+flutter build appbundle --release
+```
