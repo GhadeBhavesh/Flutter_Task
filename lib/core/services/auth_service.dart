@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:task/core/models/device_owner.dart';
 import 'package:task/core/services/database_service.dart';
+import 'package:task/core/services/firestore_sync_service.dart';
 
 class AuthFailureException implements Exception {
   const AuthFailureException(this.message);
@@ -30,9 +31,11 @@ class FirebaseGoogleAuthService implements AuthService {
   FirebaseGoogleAuthService({
     required this._databaseService,
     required this.isFirebaseConfigured,
+    this._firestoreSyncService,
   });
 
   final DatabaseService _databaseService;
+  final FirestoreSyncService? _firestoreSyncService;
 
   @override
   final bool isFirebaseConfigured;
@@ -63,6 +66,7 @@ class FirebaseGoogleAuthService implements AuthService {
         isDemo: false,
       );
       await _databaseService.upsertDeviceOwner(owner);
+      await _firestoreSyncService?.syncOwnerProfile(owner);
       return owner;
     }
 
@@ -126,6 +130,7 @@ class FirebaseGoogleAuthService implements AuthService {
         isDemo: false,
       );
       await _databaseService.upsertDeviceOwner(owner);
+      await _firestoreSyncService?.syncOwnerProfile(owner);
       return owner;
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) {

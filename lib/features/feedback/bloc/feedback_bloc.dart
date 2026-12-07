@@ -3,7 +3,9 @@ import 'package:task/core/models/feedback_entry.dart';
 import 'package:task/core/models/feedback_media_item.dart';
 import 'package:task/core/services/database_service.dart';
 import 'package:task/core/services/device_info_service.dart';
+import 'package:task/core/services/firestore_sync_service.dart';
 import 'package:task/core/services/media_picker_service.dart';
+import 'package:task/core/services/scoped_storage_service.dart';
 import 'package:task/features/feedback/bloc/feedback_event.dart';
 import 'package:task/features/feedback/bloc/feedback_state.dart';
 
@@ -12,6 +14,7 @@ class FeedbackBloc extends Bloc<FeedbackEvent, FeedbackState> {
     required this._databaseService,
     required this._mediaPickerService,
     required this._deviceInfoService,
+    this._firestoreSyncService,
   }) : super(const FeedbackState()) {
     on<FeedbackSessionInitialized>(_onSessionInitialized);
     on<FeedbackUserDetailsSaved>(_onUserDetailsSaved);
@@ -29,6 +32,7 @@ class FeedbackBloc extends Bloc<FeedbackEvent, FeedbackState> {
   final DatabaseService _databaseService;
   final MediaPickerService _mediaPickerService;
   final DeviceInfoService _deviceInfoService;
+  final FirestoreSyncService? _firestoreSyncService;
 
   Future<void> _onSessionInitialized(
     FeedbackSessionInitialized event,
@@ -127,6 +131,13 @@ class FeedbackBloc extends Bloc<FeedbackEvent, FeedbackState> {
           clearError: true,
         ),
       );
+    } on ScopedStorageException catch (e) {
+      emit(
+        state.copyWith(
+          isPickingMedia: false,
+          errorMessage: e.message,
+        ),
+      );
     } catch (e) {
       emit(
         state.copyWith(
@@ -181,6 +192,24 @@ class FeedbackBloc extends Bloc<FeedbackEvent, FeedbackState> {
       );
 
       final insertedId = await _databaseService.insertFeedbackEntry(entry);
+      await _firestoreSyncService?.syncFeedbackEntry(
+        FeedbackEntry(
+          id: insertedId,
+          ownerUid: entry.ownerUid,
+          ownerName: entry.ownerName,
+          ownerEmail: entry.ownerEmail,
+          userName: entry.userName,
+          userEmail: entry.userEmail,
+          userContact: entry.userContact,
+          bugTitle: entry.bugTitle,
+          bugCategory: entry.bugCategory,
+          bugSeverity: entry.bugSeverity,
+          bugDescription: entry.bugDescription,
+          userDevice: entry.userDevice,
+          createdAt: entry.createdAt,
+          mediaItems: entry.mediaItems,
+        ),
+      );
       final updatedCount = await _databaseService.getFeedbackCountByOwner(
         event.owner.uid,
       );

@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:task/core/services/biometric_service.dart';
 import 'package:task/core/services/csv_export_service.dart';
 import 'package:task/core/services/database_service.dart';
+import 'package:task/core/services/scoped_storage_service.dart';
 import 'package:task/features/export/bloc/export_event.dart';
 import 'package:task/features/export/bloc/export_state.dart';
 
@@ -67,6 +68,13 @@ class ExportBloc extends Bloc<ExportEvent, ExportState> {
           status: ExportStatus.success,
           result: exportResult,
           clearError: true,
+        ),
+      );
+    } on ScopedStorageException catch (e) {
+      emit(
+        state.copyWith(
+          status: ExportStatus.failure,
+          errorMessage: e.message,
         ),
       );
     } catch (e) {

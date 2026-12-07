@@ -5,7 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// Result returned when storing a file via Android MediaStore / Scoped Storage.
+class ScopedStorageException implements Exception {
+  const ScopedStorageException(this.code, this.message);
+
+  final String code;
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 class ScopedStorageSaveResult {
   const ScopedStorageSaveResult({
     required this.uri,
@@ -18,14 +27,17 @@ class ScopedStorageSaveResult {
   final bool usedMediaStore;
 }
 
-/// Service that saves media attachments and exported CSVs into Scoped Storage
-/// (specifically the public Downloads directory via Android MediaStore).
+/// Saves media attachments and exported CSVs into Scoped Storage
+/// (the public Downloads directory via Android MediaStore).
 abstract class ScopedStorageService {
+  Future<bool> requestStoragePermission();
+
   Future<ScopedStorageSaveResult> saveBytesToDownloads({
     required Uint8List bytes,
     required String fileName,
     required String mimeType,
     required String subFolder,
+    bool showNotification = true,
   });
 
   Future<ScopedStorageSaveResult> saveFileToDownloads({
@@ -33,6 +45,7 @@ abstract class ScopedStorageService {
     required String fileName,
     required String mimeType,
     required String subFolder,
+    bool showNotification = false,
   });
 
   Future<bool> openFileUri({
@@ -47,23 +60,61 @@ class PlatformScopedStorageService implements ScopedStorageService {
   );
 
   @override
+  Future<bool> requestStoragePermission() async {
+    if (!kIsWeb && Platform.isAndroid) {
+      try {
+        final granted = await _channel.invokeMethod<bool>(
+          'requestStoragePermission',
+        );
+        return granted ?? false;
+      } on PlatformException catch (e) {
+        throw ScopedStorageException(
+          e.code,
+          e.message ?? 'Unable to request storage permission.',
+        );
+      }
+    }
+    return true;
+  }
+
+  @override
   Future<ScopedStorageSaveResult> saveBytesToDownloads({
     required Uint8List bytes,
     required String fileName,
     required String mimeType,
     required String subFolder,
+    bool showNotification = true,
   }) async {
     if (!kIsWeb && Platform.isAndroid) {
-      final raw = await _channel.invokeMapMethod<String, dynamic>(
-        'saveBytesToDownloads',
-        <String, dynamic>{
-          'bytes': bytes,
-          'fileName': fileName,
-          'mimeType': mimeType,
-          'subFolder': subFolder,
-        },
-      );
-      return _parseChannelResult(raw, fileName: fileName, subFolder: subFolder);
+      final granted = await requestStoragePermission();
+      if (!granted) {
+        throw const ScopedStorageException(
+          'PERMISSION_DENIED',
+          'Storage permission is required to save the report to Downloads.',
+        );
+      }
+      try {
+        final raw = await _channel.invokeMapMethod<String, dynamic>(
+          'saveBytesToDownloads',
+          <String, dynamic>{
+            'bytes': bytes,
+            'fileName': fileName,
+            'mimeType': mimeType,
+            'subFolder': subFolder,
+            'showNotification': showNotification,
+          },
+        );
+        return _parseChannelResult(
+          raw,
+          fileName: fileName,
+          subFolder: subFolder,
+        );
+      } on PlatformException catch (e) {
+        throw ScopedStorageException(
+          e.code,
+          e.message ?? 'Could not save file to Downloads.',
+        );
+      }
     }
 
     final targetFile = await _resolveFallbackFile(
@@ -84,18 +135,38 @@ class PlatformScopedStorageService implements ScopedStorageService {
     required String fileName,
     required String mimeType,
     required String subFolder,
+    bool showNotification = false,
   }) async {
     if (!kIsWeb && Platform.isAndroid) {
-      final raw = await _channel.invokeMapMethod<String, dynamic>(
-        'saveFileToDownloads',
-        <String, dynamic>{
-          'sourcePath': sourcePath,
-          'fileName': fileName,
-          'mimeType': mimeType,
-          'subFolder': subFolder,
-        },
-      );
-      return _parseChannelResult(raw, fileName: fileName, subFolder: subFolder);
+      final granted = await requestStoragePermission();
+      if (!granted) {
+        throw const ScopedStorageException(
+          'PERMISSION_DENIED',
+          'Storage permission is required to save media to Downloads.',
+        );
+      }
+      try {
+        final raw = await _channel.invokeMapMethod<String, dynamic>(
+          'saveFileToDownloads',
+          <String, dynamic>{
+            'sourcePath': sourcePath,
+            'fileName': fileName,
+            'mimeType': mimeType,
+            'subFolder': subFolder,
+            'showNotification': showNotification,
+          },
+        );
+        return _parseChannelResult(
+          raw,
+          fileName: fileName,
+          subFolder: subFolder,
+        );
+      } on PlatformException catch (e) {
+        throw ScopedStorageException(
+          e.code,
+          e.message ?? 'Could not save media to Downloads.',
+        );
+      }
     }
 
     final targetFile = await _resolveFallbackFile(
@@ -116,11 +187,15 @@ class PlatformScopedStorageService implements ScopedStorageService {
     required String mimeType,
   }) async {
     if (!kIsWeb && Platform.isAndroid) {
-      final opened = await _channel.invokeMethod<bool>(
-        'openUri',
-        <String, dynamic>{'uri': uri, 'mimeType': mimeType},
-      );
-      return opened ?? false;
+      try {
+        final opened = await _channel.invokeMethod<bool>(
+          'openUri',
+          <String, dynamic>{'uri': uri, 'mimeType': mimeType},
+        );
+        return opened ?? false;
+      } on PlatformException {
+        return false;
+      }
     }
     return false;
   }
@@ -131,12 +206,15 @@ class PlatformScopedStorageService implements ScopedStorageService {
     required String subFolder,
   }) {
     if (raw == null) {
-      throw StateError('MediaStore channel returned null result');
+      throw const ScopedStorageException(
+        'NULL_RESULT',
+        'MediaStore returned an empty response.',
+      );
     }
+    final prefix = subFolder.isEmpty ? 'Download' : 'Download/$subFolder';
     return ScopedStorageSaveResult(
       uri: (raw['uri'] as String?) ?? '',
-      displayPath:
-          (raw['displayPath'] as String?) ?? 'Download/$subFolder/$fileName',
+      displayPath: (raw['displayPath'] as String?) ?? '$prefix/$fileName',
       usedMediaStore: (raw['usedMediaStore'] as bool?) ?? true,
     );
   }
@@ -148,7 +226,9 @@ class PlatformScopedStorageService implements ScopedStorageService {
     final baseDir =
         await getDownloadsDirectory() ??
         await getApplicationDocumentsDirectory();
-    final targetDir = Directory(p.join(baseDir.path, subFolder));
+    final targetDir = subFolder.isEmpty
+        ? baseDir
+        : Directory(p.join(baseDir.path, subFolder));
     if (!await targetDir.exists()) {
       await targetDir.create(recursive: true);
     }

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:task/app/theme/app_theme.dart';
+import 'package:task/app/theme/theme_cubit.dart';
 import 'package:task/core/services/auth_service.dart';
 import 'package:task/core/services/biometric_service.dart';
 import 'package:task/core/services/csv_export_service.dart';
 import 'package:task/core/services/database_service.dart';
 import 'package:task/core/services/device_info_service.dart';
+import 'package:task/core/services/firestore_sync_service.dart';
 import 'package:task/core/services/media_picker_service.dart';
 import 'package:task/core/services/service_locator.dart';
 import 'package:task/features/auth/bloc/auth_bloc.dart';
@@ -24,6 +26,7 @@ class PulseFeedbackApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: <BlocProvider<dynamic>>[
+        BlocProvider<ThemeCubit>(create: (_) => ThemeCubit()),
         BlocProvider<AuthBloc>(
           create: (_) =>
               AuthBloc(authService: getIt<AuthService>())
@@ -34,6 +37,7 @@ class PulseFeedbackApp extends StatelessWidget {
             databaseService: getIt<DatabaseService>(),
             mediaPickerService: getIt<MediaPickerService>(),
             deviceInfoService: getIt<DeviceInfoService>(),
+            firestoreSyncService: getIt<FirestoreSyncService>(),
           ),
         ),
         BlocProvider<ExportBloc>(
@@ -44,11 +48,17 @@ class PulseFeedbackApp extends StatelessWidget {
           ),
         ),
       ],
-      child: MaterialApp(
-        title: 'PulseFeedback',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        home: const _AuthGate(),
+      child: BlocBuilder<ThemeCubit, ThemeMode>(
+        builder: (context, themeMode) {
+          return MaterialApp(
+            title: 'BugTrack',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: themeMode,
+            home: const _AuthGate(),
+          );
+        },
       ),
     );
   }
@@ -77,7 +87,9 @@ class _AuthGate extends StatelessWidget {
             AuthStatus.unknown => const Scaffold(
               key: ValueKey<String>('auth-splash'),
               body: Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
+                child: CircularProgressIndicator(
+                  color: AppColors.primaryContainer,
+                ),
               ),
             ),
             AuthStatus.authenticated when state.owner != null =>

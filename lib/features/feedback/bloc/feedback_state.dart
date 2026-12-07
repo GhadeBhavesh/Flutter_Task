@@ -9,7 +9,7 @@ class FeedbackState extends Equatable {
     this.userEmail = '',
     this.userContact = '',
     this.bugTitle = '',
-    this.bugCategory = 'UI / UX',
+    this.bugCategory = 'UI/Design Issue',
     this.bugSeverity = 'Medium',
     this.bugDescription = '',
     this.mediaItems = const <FeedbackMediaItem>[],
@@ -35,10 +35,10 @@ class FeedbackState extends Equatable {
   final String? errorMessage;
 
   static const List<String> availableCategories = <String>[
-    'UI / UX',
-    'Crash',
-    'Performance',
-    'Feature',
+    'App Crash',
+    'UI/Design Issue',
+    'Performance Issue',
+    'Login/Authentication',
     'Other',
   ];
 

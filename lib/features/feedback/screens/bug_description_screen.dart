@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:task/app/theme/app_theme.dart';
 import 'package:task/app/widgets/animated_pressable.dart';
+import 'package:task/app/widgets/responsive_layout.dart';
 import 'package:task/app/widgets/step_progress_header.dart';
 import 'package:task/core/models/device_owner.dart';
 import 'package:task/features/export/widgets/export_bottom_sheet.dart';
@@ -24,7 +25,9 @@ class _BugDescriptionScreenState extends State<BugDescriptionScreen> {
   late final TextEditingController _titleController;
   late final TextEditingController _descriptionController;
   late String _selectedCategory;
-  late String _selectedSeverity;
+  late String _selectedPriority;
+
+  static const List<String> _priorities = <String>['Low', 'Medium', 'High'];
 
   @override
   void initState() {
@@ -32,9 +35,14 @@ class _BugDescriptionScreenState extends State<BugDescriptionScreen> {
     final state = context.read<FeedbackBloc>().state;
     _titleController = TextEditingController(text: state.bugTitle);
     _descriptionController = TextEditingController(text: state.bugDescription);
-    _selectedCategory = state.bugCategory;
-    _selectedSeverity = state.bugSeverity;
-    _titleController.addListener(_onTextChanged);
+    _selectedCategory = FeedbackState.availableCategories.contains(
+          state.bugCategory,
+        )
+        ? state.bugCategory
+        : FeedbackState.availableCategories.first;
+    _selectedPriority = _priorities.contains(state.bugSeverity)
+        ? state.bugSeverity
+        : 'High';
     _descriptionController.addListener(_onTextChanged);
   }
 
@@ -56,7 +64,7 @@ class _BugDescriptionScreenState extends State<BugDescriptionScreen> {
       FeedbackBugDetailsSaved(
         bugTitle: _titleController.text,
         bugCategory: _selectedCategory,
-        bugSeverity: _selectedSeverity,
+        bugSeverity: _selectedPriority,
         bugDescription: _descriptionController.text,
       ),
     );
@@ -71,7 +79,7 @@ class _BugDescriptionScreenState extends State<BugDescriptionScreen> {
       FeedbackBugDetailsSaved(
         bugTitle: _titleController.text,
         bugCategory: _selectedCategory,
-        bugSeverity: _selectedSeverity,
+        bugSeverity: _selectedPriority,
         bugDescription: _descriptionController.text,
       ),
     );
@@ -80,237 +88,251 @@ class _BugDescriptionScreenState extends State<BugDescriptionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Scaffold(
       body: SafeArea(
         child: BlocBuilder<FeedbackBloc, FeedbackState>(
           builder: (context, state) {
+            final hPad = ResponsiveContainer.horizontalPadding(context);
+
             return Column(
               children: <Widget>[
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          StepProgressHeader(
-                            currentStep: 2,
-                            totalSteps: 3,
-                            stepLabel: 'Bug Description',
-                            owner: widget.owner,
-                            savedCount: state.savedEntriesCount,
-                            onBack: _handleBack,
-                            onExportTap: () => showExportFeedbackSheet(
-                              context: context,
-                              owner: widget.owner,
+                    padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 24),
+                    child: ResponsiveContainer(
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            StepProgressHeader(
+                              currentStep: 2,
+                              totalSteps: 3,
+                              onBack: _handleBack,
+                              onDashboardTap: () => showExportFeedbackSheet(
+                                context: context,
+                                owner: widget.owner,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 24),
-                          StaggeredEntrance(
-                            delayMs: 30,
-                            child: Text(
-                              'What happened?',
-                              style: Theme.of(context).textTheme.headlineMedium,
+                            const SizedBox(height: 22),
+                            StaggeredEntrance(
+                              delayMs: 30,
+                              child: Text(
+                                'Report an Issue',
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.headlineMedium,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          StaggeredEntrance(
-                            delayMs: 70,
-                            child: Text(
-                              'Help us understand the issue so we can improve your experience.',
-                              style: Theme.of(context).textTheme.bodyMedium,
+                            const SizedBox(height: 6),
+                            StaggeredEntrance(
+                              delayMs: 70,
+                              child: Text(
+                                'Describe the problem you experienced.',
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 22),
-                          StaggeredEntrance(
-                            delayMs: 110,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                const Text(
-                                  'Category',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.inkPrimary,
+                            const SizedBox(height: 20),
+                            StaggeredEntrance(
+                              delayMs: 110,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    'Issue Category',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: palette.inkPrimary,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 10),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: FeedbackState.availableCategories
-                                      .map((category) {
-                                        return _CategoryChip(
-                                          label: category,
-                                          icon: _categoryIcon(category),
-                                          selected:
-                                              _selectedCategory == category,
-                                          onTap: () => setState(
-                                            () => _selectedCategory = category,
+                                  const SizedBox(height: 10),
+                                  GridView.count(
+                                    crossAxisCount: 2,
+                                    mainAxisSpacing: 10,
+                                    crossAxisSpacing: 10,
+                                    shrinkWrap: true,
+                                    physics:
+                                        const NeverScrollableScrollPhysics(),
+                                    childAspectRatio: 2.9,
+                                    children: FeedbackState.availableCategories
+                                        .take(4)
+                                        .map(
+                                          (category) => _CategoryTile(
+                                            label: category,
+                                            icon: _categoryIcon(category),
+                                            selected:
+                                                _selectedCategory == category,
+                                            onTap: () => setState(
+                                              () =>
+                                                  _selectedCategory = category,
+                                            ),
                                           ),
-                                        );
-                                      })
-                                      .toList(),
-                                ),
-                                const SizedBox(height: 20),
-                                const Text(
-                                  'Severity',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.inkPrimary,
+                                        )
+                                        .toList(),
                                   ),
-                                ),
-                                const SizedBox(height: 10),
-                                Row(
-                                  children: FeedbackState.availableSeverities
-                                      .asMap()
-                                      .entries
-                                      .map((entry) {
-                                        final severity = entry.value;
-                                        final isLast =
-                                            entry.key ==
-                                            FeedbackState
-                                                    .availableSeverities
-                                                    .length -
-                                                1;
+                                  const SizedBox(height: 10),
+                                  _CategoryTile(
+                                    label: 'Other',
+                                    icon: Icons.more_horiz_rounded,
+                                    selected: _selectedCategory == 'Other',
+                                    onTap: () => setState(
+                                      () => _selectedCategory = 'Other',
+                                    ),
+                                  ),
+                                  const SizedBox(height: 20),
+                                  Text(
+                                    'Issue Title',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: palette.inkPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  TextFormField(
+                                    controller: _titleController,
+                                    maxLength: 100,
+                                    textCapitalization:
+                                        TextCapitalization.sentences,
+                                    textInputAction: TextInputAction.next,
+                                    decoration: const InputDecoration(
+                                      counterText: '',
+                                      hintText:
+                                          'Checkout button freezes on payment screen',
+                                    ),
+                                    validator: (value) {
+                                      if (value == null ||
+                                          value.trim().length < 3) {
+                                        return 'Add a short summary of the bug or issue';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  const SizedBox(height: 18),
+                                  Text(
+                                    'Description',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: palette.inkPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Stack(
+                                    children: <Widget>[
+                                      TextFormField(
+                                        controller: _descriptionController,
+                                        maxLength: 500,
+                                        maxLines: 6,
+                                        minLines: 5,
+                                        textCapitalization:
+                                            TextCapitalization.sentences,
+                                        decoration: const InputDecoration(
+                                          counterText: '',
+                                          contentPadding: EdgeInsets.fromLTRB(
+                                            16,
+                                            14,
+                                            16,
+                                            34,
+                                          ),
+                                          hintText:
+                                              'Explain what happened, what you expected, and how to reproduce the issue...',
+                                        ),
+                                        validator: (value) {
+                                          if (value == null ||
+                                              value.trim().length < 10) {
+                                            return 'Please enter at least 10 characters describing the issue';
+                                          }
+                                          return null;
+                                        },
+                                      ),
+                                      Positioned(
+                                        right: 14,
+                                        bottom: 10,
+                                        child: Text(
+                                          '${_descriptionController.text.length} / 500',
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w500,
+                                            color: palette.inkSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 20),
+                                  Text(
+                                    'Priority',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: palette.inkPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: BoxDecoration(
+                                      color: palette.cardSubtle,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: palette.border.withValues(
+                                          alpha: 0.4,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: _priorities.map((priority) {
+                                        final selected =
+                                            _selectedPriority == priority;
                                         return Expanded(
-                                          child: Padding(
-                                            padding: EdgeInsets.only(
-                                              right: isLast ? 0 : 8,
-                                            ),
-                                            child: _SeverityCard(
-                                              label: severity,
-                                              selected:
-                                                  _selectedSeverity == severity,
-                                              onTap: () => setState(
-                                                () =>
-                                                    _selectedSeverity = severity,
-                                              ),
+                                          child: _PrioritySegment(
+                                            label: priority,
+                                            selected: selected,
+                                            onTap: () => setState(
+                                              () =>
+                                                  _selectedPriority = priority,
                                             ),
                                           ),
                                         );
-                                      })
-                                      .toList(),
-                                ),
-                                const SizedBox(height: 20),
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: <Widget>[
-                                    const Text(
-                                      'Issue Summary',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.inkPrimary,
-                                      ),
+                                      }).toList(),
                                     ),
-                                    Text(
-                                      '${_titleController.text.length}/100',
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w500,
-                                        color: AppColors.inkSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                TextFormField(
-                                  controller: _titleController,
-                                  maxLength: 100,
-                                  textCapitalization:
-                                      TextCapitalization.sentences,
-                                  textInputAction: TextInputAction.next,
-                                  decoration: const InputDecoration(
-                                    counterText: '',
-                                    hintText:
-                                        'e.g., Checkout button unresponsive on tap',
                                   ),
-                                  validator: (value) {
-                                    if (value == null ||
-                                        value.trim().length < 3) {
-                                      return 'Add a short summary of the bug or issue';
-                                    }
-                                    return null;
-                                  },
-                                ),
-                                const SizedBox(height: 18),
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: <Widget>[
-                                    const Text(
-                                      'Detailed Description',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.inkPrimary,
-                                      ),
-                                    ),
-                                    Text(
-                                      '${_descriptionController.text.length}/500',
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w500,
-                                        color: AppColors.inkSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                TextFormField(
-                                  controller: _descriptionController,
-                                  maxLength: 500,
-                                  maxLines: 5,
-                                  minLines: 4,
-                                  textCapitalization:
-                                      TextCapitalization.sentences,
-                                  decoration: const InputDecoration(
-                                    counterText: '',
-                                    hintText:
-                                        'Steps to reproduce, expected vs. actual behavior...',
-                                  ),
-                                  validator: (value) {
-                                    if (value == null ||
-                                        value.trim().length < 10) {
-                                      return 'Please enter at least 10 characters describing the issue';
-                                    }
-                                    return null;
-                                  },
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                  padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 16),
                   decoration: BoxDecoration(
-                    color: AppColors.background.withValues(alpha: 0.94),
+                    color: palette.background.withValues(alpha: 0.94),
                     border: Border(
                       top: BorderSide(
-                        color: AppColors.outlineVariant.withValues(alpha: 0.4),
+                        color: palette.border.withValues(alpha: 0.4),
                       ),
                     ),
                   ),
-                  child: AnimatedPressable(
-                    onTap: _saveDraftAndContinue,
-                    child: ElevatedButton(
-                      onPressed: _saveDraftAndContinue,
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: <Widget>[
-                          Text('Continue to Attach Media'),
-                          SizedBox(width: 8),
-                          Icon(Icons.arrow_forward_rounded, size: 19),
-                        ],
+                  child: ResponsiveContainer(
+                    child: AnimatedPressable(
+                      onTap: _saveDraftAndContinue,
+                      child: ElevatedButton(
+                        onPressed: _saveDraftAndContinue,
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            Text('Continue'),
+                            SizedBox(width: 8),
+                            Icon(Icons.arrow_forward_rounded, size: 19),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -325,22 +347,22 @@ class _BugDescriptionScreenState extends State<BugDescriptionScreen> {
 
   IconData _categoryIcon(String category) {
     switch (category) {
-      case 'UI / UX':
-        return Icons.design_services_outlined;
-      case 'Crash':
-        return Icons.error_outline_rounded;
-      case 'Performance':
+      case 'App Crash':
+        return Icons.bug_report_outlined;
+      case 'UI/Design Issue':
+        return Icons.palette_outlined;
+      case 'Performance Issue':
         return Icons.speed_rounded;
-      case 'Feature':
-        return Icons.auto_awesome_outlined;
+      case 'Login/Authentication':
+        return Icons.lock_outline_rounded;
       default:
         return Icons.more_horiz_rounded;
     }
   }
 }
 
-class _CategoryChip extends StatelessWidget {
-  const _CategoryChip({
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({
     required this.label,
     required this.icon,
     required this.selected,
@@ -354,47 +376,42 @@ class _CategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: BoxDecoration(
-          color: selected
-              ? AppColors.primaryContainer
-              : AppColors.surfaceLowest,
-          borderRadius: BorderRadius.circular(999),
+          color: selected ? AppColors.primaryContainer : palette.card,
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: selected
                 ? AppColors.primaryContainer
-                : AppColors.outlineVariant.withValues(alpha: 0.6),
+                : palette.border.withValues(alpha: 0.65),
           ),
-          boxShadow: selected
-              ? <BoxShadow>[
-                  BoxShadow(
-                    color: AppColors.primaryContainer.withValues(alpha: 0.2),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : null,
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Icon(
               icon,
-              size: 16,
-              color: selected ? Colors.white : AppColors.inkSecondary,
+              size: 18,
+              color: selected ? Colors.white : palette.inkSecondary,
             ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: selected ? Colors.white : AppColors.inkSecondary,
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.2,
+                  color: selected ? Colors.white : palette.inkPrimary,
+                ),
               ),
             ),
           ],
@@ -404,8 +421,8 @@ class _CategoryChip extends StatelessWidget {
   }
 }
 
-class _SeverityCard extends StatelessWidget {
-  const _SeverityCard({
+class _PrioritySegment extends StatelessWidget {
+  const _PrioritySegment({
     required this.label,
     required this.selected,
     required this.onTap,
@@ -417,74 +434,51 @@ class _SeverityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg, dot, border) = _palette(label);
+    final palette = context.palette;
+    final isDark = context.isDark;
+
+    Color bg = Colors.transparent;
+    Color fg = palette.inkSecondary;
+    if (selected) {
+      switch (label) {
+        case 'Low':
+          bg = isDark
+              ? AppColors.success.withValues(alpha: 0.22)
+              : AppColors.successSoft;
+          fg = isDark ? const Color(0xFF86EFAC) : AppColors.success;
+        case 'Medium':
+          bg = isDark
+              ? const Color(0xFFF59E0B).withValues(alpha: 0.22)
+              : const Color(0xFFFEF3C7);
+          fg = isDark ? const Color(0xFFFCD34D) : const Color(0xFFB45309);
+        default:
+          bg = isDark
+              ? AppColors.error.withValues(alpha: 0.28)
+              : const Color(0xFFFEE2E2);
+          fg = isDark ? const Color(0xFFFCA5A5) : AppColors.error;
+      }
+    }
 
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: border,
-            width: selected ? 2 : 1,
-          ),
+          borderRadius: BorderRadius.circular(11),
         ),
-        child: Column(
-          children: <Widget>[
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: fg,
-              ),
-            ),
-          ],
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: fg,
+          ),
         ),
       ),
     );
-  }
-
-  (Color, Color, Color, Color) _palette(String severity) {
-    switch (severity) {
-      case 'Low':
-        return (
-          AppColors.secondaryFixed.withValues(alpha: 0.35),
-          AppColors.secondary,
-          AppColors.secondary,
-          AppColors.secondaryFixedDim,
-        );
-      case 'Medium':
-        return (
-          AppColors.tertiaryFixed.withValues(alpha: 0.55),
-          AppColors.tertiary,
-          AppColors.tertiaryFixedDim,
-          AppColors.tertiaryFixedDim,
-        );
-      case 'High':
-        return (
-          AppColors.tertiaryContainer.withValues(alpha: 0.12),
-          AppColors.tertiaryContainer,
-          AppColors.tertiaryContainer,
-          AppColors.tertiaryContainer.withValues(alpha: 0.4),
-        );
-      default:
-        return (
-          AppColors.errorContainer.withValues(alpha: 0.55),
-          AppColors.error,
-          AppColors.error,
-          AppColors.error.withValues(alpha: 0.35),
-        );
-    }
   }
 }

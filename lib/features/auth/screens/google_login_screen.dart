@@ -1,9 +1,9 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:task/app/theme/app_theme.dart';
+import 'package:task/app/theme/theme_cubit.dart';
 import 'package:task/app/widgets/animated_pressable.dart';
+import 'package:task/app/widgets/responsive_layout.dart';
 import 'package:task/features/auth/bloc/auth_bloc.dart';
 import 'package:task/features/auth/bloc/auth_event.dart';
 import 'package:task/features/auth/bloc/auth_state.dart';
@@ -18,14 +18,13 @@ class GoogleLoginScreen extends StatefulWidget {
 class _GoogleLoginScreenState extends State<GoogleLoginScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _floatController;
-  bool _warningDismissed = false;
 
   @override
   void initState() {
     super.initState();
     _floatController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 3800),
+      duration: const Duration(milliseconds: 3600),
     )..repeat(reverse: true);
   }
 
@@ -37,391 +36,302 @@ class _GoogleLoginScreenState extends State<GoogleLoginScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Stack(
-        children: <Widget>[
-          Positioned(
-            top: -80,
-            right: -80,
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 56, sigmaY: 56),
-              child: Container(
-                width: 260,
-                height: 260,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.primaryFixed.withValues(alpha: 0.55),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: MediaQuery.sizeOf(context).height * 0.42,
-            left: -80,
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 56, sigmaY: 56),
-              child: Container(
-                width: 220,
-                height: 220,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.surfaceHigh.withValues(alpha: 0.6),
-                ),
-              ),
-            ),
-          ),
-          SafeArea(
-            child: BlocBuilder<AuthBloc, AuthState>(
-              builder: (context, state) {
-                final isLoading = state.status == AuthStatus.loading;
-                final showBanner =
-                    !state.isFirebaseConfigured && !_warningDismissed;
+    final palette = context.palette;
+    final isDark = context.isDark;
 
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 24,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight:
-                          MediaQuery.sizeOf(context).height -
-                          MediaQuery.paddingOf(context).vertical -
-                          48,
-                    ),
-                    child: IntrinsicHeight(
-                      child: Column(
-                        children: <Widget>[
-                          StaggeredEntrance(
-                            delayMs: 0,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: <Widget>[
-                                Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primaryContainer,
-                                    borderRadius: BorderRadius.circular(16),
-                                    boxShadow: <BoxShadow>[
-                                      BoxShadow(
-                                        color: AppColors.primaryContainer
-                                            .withValues(alpha: 0.28),
-                                        blurRadius: 16,
-                                        offset: const Offset(0, 6),
-                                      ),
-                                    ],
+    return Scaffold(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const <Color>[
+                    Color(0xFF020617),
+                    Color(0xFF0F172A),
+                    Color(0xFF1E1B4B),
+                  ]
+                : <Color>[
+                    AppColors.softBlue,
+                    palette.background,
+                    AppColors.softLavender,
+                  ],
+          ),
+        ),
+        child: SafeArea(
+          child: BlocBuilder<AuthBloc, AuthState>(
+            builder: (context, state) {
+              final isLoading = state.status == AuthStatus.loading;
+              final hPad = ResponsiveContainer.horizontalPadding(context);
+
+              return CustomScrollView(
+                slivers: <Widget>[
+                  SliverPadding(
+                    padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 16),
+                    sliver: SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: ResponsiveContainer(
+                        maxWidth: 440,
+                        child: Column(
+                          children: <Widget>[
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: IconButton(
+                                onPressed: () =>
+                                    context.read<ThemeCubit>().toggle(),
+                                style: IconButton.styleFrom(
+                                  backgroundColor: palette.card.withValues(
+                                    alpha: 0.9,
                                   ),
-                                  child: const Icon(
-                                    Icons.bolt_rounded,
-                                    color: Colors.white,
-                                    size: 24,
+                                  side: BorderSide(
+                                    color: palette.border.withValues(
+                                      alpha: 0.55,
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(width: 12),
-                                const Text(
-                                  'PulseFeedback',
-                                  style: TextStyle(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.4,
-                                    color: AppColors.inkPrimary,
-                                  ),
+                                icon: Icon(
+                                  isDark
+                                      ? Icons.light_mode_rounded
+                                      : Icons.dark_mode_rounded,
+                                  size: 20,
+                                  color: palette.inkPrimary,
                                 ),
-                              ],
+                                tooltip: 'Toggle dark mode',
+                              ),
                             ),
-                          ),
-                          if (showBanner) ...<Widget>[
-                            const SizedBox(height: 16),
+                            const Spacer(),
                             StaggeredEntrance(
                               delayMs: 40,
-                              child: _FirebaseWarningBanner(
-                                onDismiss: () =>
-                                    setState(() => _warningDismissed = true),
-                              ),
-                            ),
-                          ],
-                          const Spacer(),
-                          const SizedBox(height: 20),
-                          StaggeredEntrance(
-                            delayMs: 90,
-                            child: AnimatedBuilder(
-                              animation: _floatController,
-                              builder: (_, child) => Transform.translate(
-                                offset: Offset(
-                                  0,
-                                  -6 *
-                                      Curves.easeInOut.transform(
-                                        _floatController.value,
-                                      ),
-                                ),
-                                child: child,
-                              ),
-                              child: const _FloatingFeedbackCard(),
-                            ),
-                          ),
-                          const SizedBox(height: 28),
-                          StaggeredEntrance(
-                            delayMs: 150,
-                            child: Text(
-                              'Your feedback drives better experiences.',
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.displaySmall,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          StaggeredEntrance(
-                            delayMs: 190,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                              child: Text(
-                                'Capture bugs, attach screenshots, and share insights in seconds—even offline.',
-                                textAlign: TextAlign.center,
-                                style: Theme.of(context).textTheme.bodyLarge,
-                              ),
-                            ),
-                          ),
-                          if (state.errorMessage != null) ...<Widget>[
-                            const SizedBox(height: 16),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: AppColors.errorContainer,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: AppColors.error.withValues(alpha: 0.2),
-                                ),
-                              ),
-                              child: Text(
-                                state.errorMessage!,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.onErrorContainer,
-                                ),
-                              ),
-                            ),
-                          ],
-                          const Spacer(),
-                          const SizedBox(height: 24),
-                          StaggeredEntrance(
-                            delayMs: 240,
-                            child: Column(
-                              children: <Widget>[
-                                AnimatedPressable(
-                                  enabled: !isLoading,
-                                  onTap: () => context.read<AuthBloc>().add(
-                                    const AuthGoogleSignInRequested(),
-                                  ),
-                                  child: Container(
-                                    height: 52,
-                                    width: double.infinity,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: <Widget>[
+                                  Container(
+                                    width: 44,
+                                    height: 44,
                                     decoration: BoxDecoration(
-                                      color: AppColors.surfaceLowest,
-                                      borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(
-                                        color: AppColors.outlineVariant
-                                            .withValues(alpha: 0.7),
-                                      ),
+                                      color: AppColors.primaryContainer,
+                                      borderRadius: BorderRadius.circular(12),
                                       boxShadow: <BoxShadow>[
                                         BoxShadow(
-                                          color: AppColors.inkPrimary
-                                              .withValues(alpha: 0.06),
+                                          color: AppColors.primaryContainer
+                                              .withValues(alpha: 0.25),
                                           blurRadius: 14,
                                           offset: const Offset(0, 6),
                                         ),
                                       ],
                                     ),
-                                    child: Center(
-                                      child: isLoading
-                                          ? const SizedBox(
-                                              width: 20,
-                                              height: 20,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2.2,
-                                                color: AppColors.primary,
-                                              ),
-                                            )
-                                          : const Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: <Widget>[
-                                                _GoogleLogo(),
-                                                SizedBox(width: 12),
-                                                Text(
-                                                  'Continue with Google',
-                                                  style: TextStyle(
-                                                    fontSize: 14.5,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: AppColors.inkPrimary,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
+                                    child: const Icon(
+                                      Icons.bug_report_rounded,
+                                      color: Colors.white,
+                                      size: 24,
                                     ),
                                   ),
-                                ),
-                                if (!state.isFirebaseConfigured) ...<Widget>[
-                                  const SizedBox(height: 10),
-                                  TextButton.icon(
-                                    onPressed: isLoading
-                                        ? null
-                                        : () => context.read<AuthBloc>().add(
-                                            const AuthDemoSignInRequested(),
-                                          ),
-                                    icon: const Icon(
-                                      Icons.wifi_off_rounded,
-                                      size: 18,
-                                    ),
-                                    label: const Text('Offline Preview Mode'),
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: AppColors.primary,
-                                      minimumSize: const Size(
-                                        double.infinity,
-                                        44,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    'BugTrack',
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.3,
+                                      color: palette.inkPrimary,
                                     ),
                                   ),
                                 ],
-                                const SizedBox(height: 12),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.surfaceLow,
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(
-                                      color: AppColors.outlineVariant
-                                          .withValues(alpha: 0.45),
-                                    ),
-                                  ),
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: <Widget>[
-                                      Icon(
-                                        Icons.lock_rounded,
-                                        size: 14,
-                                        color: AppColors.primary,
-                                      ),
-                                      SizedBox(width: 6),
-                                      Text(
-                                        'Encrypted local storage • Firebase Auth',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w500,
-                                          color: AppColors.inkSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            StaggeredEntrance(
+                              delayMs: 110,
+                              child: AnimatedBuilder(
+                                animation: _floatController,
+                                builder: (_, child) => Transform.translate(
+                                  offset: Offset(
+                                    0,
+                                    -5 *
+                                        Curves.easeInOut.transform(
+                                          _floatController.value,
                                         ),
-                                      ),
-                                    ],
+                                  ),
+                                  child: child,
+                                ),
+                                child: const _BugTrackHeroCard(),
+                              ),
+                            ),
+                            const SizedBox(height: 26),
+                            StaggeredEntrance(
+                              delayMs: 170,
+                              child: Text(
+                                'Welcome Back!',
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.displaySmall,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            StaggeredEntrance(
+                              delayMs: 220,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 280,
+                                ),
+                                child: Text(
+                                  'Collect, manage and track feedback effortlessly.',
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context).textTheme.bodyMedium,
+                                ),
+                              ),
+                            ),
+                            if (state.errorMessage != null) ...<Widget>[
+                              const SizedBox(height: 16),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: AppColors.errorContainer,
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: Text(
+                                  state.errorMessage!,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.onErrorContainer,
                                   ),
                                 ),
-                              ],
+                              ),
+                            ],
+                            const SizedBox(height: 26),
+                            StaggeredEntrance(
+                              delayMs: 270,
+                              child: Column(
+                                children: <Widget>[
+                                  AnimatedPressable(
+                                    enabled: !isLoading,
+                                    onTap: () => context.read<AuthBloc>().add(
+                                      const AuthGoogleSignInRequested(),
+                                    ),
+                                    child: Container(
+                                      height: 50,
+                                      width: double.infinity,
+                                      decoration: BoxDecoration(
+                                        color: palette.card,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: palette.border.withValues(
+                                            alpha: 0.7,
+                                          ),
+                                        ),
+                                        boxShadow: <BoxShadow>[
+                                          BoxShadow(
+                                            color: Colors.black.withValues(
+                                              alpha: isDark ? 0.25 : 0.05,
+                                            ),
+                                            blurRadius: 12,
+                                            offset: const Offset(0, 4),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Center(
+                                        child: isLoading
+                                            ? const SizedBox(
+                                                width: 20,
+                                                height: 20,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2.2,
+                                                      color: AppColors
+                                                          .primaryContainer,
+                                                    ),
+                                              )
+                                            : Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: <Widget>[
+                                                  const _GoogleLogo(),
+                                                  const SizedBox(width: 12),
+                                                  Text(
+                                                    'Continue with Google',
+                                                    style: TextStyle(
+                                                      fontSize: 14.5,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: palette.inkPrimary,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                      ),
+                                    ),
+                                  ),
+                                  if (!state.isFirebaseConfigured) ...<Widget>[
+                                    const SizedBox(height: 10),
+                                    TextButton.icon(
+                                      onPressed: isLoading
+                                          ? null
+                                          : () => context.read<AuthBloc>().add(
+                                              const AuthDemoSignInRequested(),
+                                            ),
+                                      icon: const Icon(
+                                        Icons.wifi_off_rounded,
+                                        size: 18,
+                                      ),
+                                      label: const Text('Offline Preview Mode'),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: isDark
+                                            ? AppColors.primaryFixedDim
+                                            : AppColors.primary,
+                                        minimumSize: const Size(
+                                          double.infinity,
+                                          44,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                            const Spacer(),
+                            const SizedBox(height: 18),
+                            StaggeredEntrance(
+                              delayMs: 320,
+                              child: Text(
+                                'Your data is encrypted and securely stored.',
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                );
-              },
-            ),
+                ],
+              );
+            },
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FirebaseWarningBanner extends StatelessWidget {
-  const _FirebaseWarningBanner({required this.onDismiss});
-
-  final VoidCallback onDismiss;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-      decoration: BoxDecoration(
-        color: AppColors.errorContainer.withValues(alpha: 0.65),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.error.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          const Padding(
-            padding: EdgeInsets.only(top: 2),
-            child: Icon(
-              Icons.warning_amber_rounded,
-              size: 19,
-              color: AppColors.error,
-            ),
-          ),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'Firebase Auth not configured',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.onErrorContainer,
-                  ),
-                ),
-                SizedBox(height: 2),
-                Text(
-                  'Running in local preview. Add google-services.json to enable Google Sign-In.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.onErrorContainer,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            onPressed: onDismiss,
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(
-              Icons.close_rounded,
-              size: 18,
-              color: AppColors.onErrorContainer,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FloatingFeedbackCard extends StatelessWidget {
-  const _FloatingFeedbackCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 296,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLowest,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: AppColors.outlineVariant.withValues(alpha: 0.5),
         ),
+      ),
+    );
+  }
+}
+
+class _BugTrackHeroCard extends StatelessWidget {
+  const _BugTrackHeroCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+
+    return Container(
+      width: 260,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: palette.card.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: palette.border.withValues(alpha: 0.5)),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: AppColors.inkPrimary.withValues(alpha: 0.06),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
+            color: AppColors.primaryContainer.withValues(alpha: 0.08),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
@@ -433,13 +343,13 @@ class _FloatingFeedbackCard extends StatelessWidget {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryFixed,
+                  color: palette.softAccent,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
-                  Icons.bug_report_rounded,
+                  Icons.search_rounded,
                   size: 18,
-                  color: AppColors.primary,
+                  color: AppColors.primaryContainer,
                 ),
               ),
               const SizedBox(width: 10),
@@ -449,18 +359,18 @@ class _FloatingFeedbackCard extends StatelessWidget {
                   children: <Widget>[
                     Container(
                       height: 8,
-                      width: 110,
+                      width: 100,
                       decoration: BoxDecoration(
-                        color: AppColors.inkPrimary.withValues(alpha: 0.14),
+                        color: palette.inkPrimary.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),
                     const SizedBox(height: 6),
                     Container(
                       height: 6,
-                      width: 72,
+                      width: 68,
                       decoration: BoxDecoration(
-                        color: AppColors.outlineVariant.withValues(alpha: 0.7),
+                        color: palette.border.withValues(alpha: 0.7),
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),
@@ -468,36 +378,50 @@ class _FloatingFeedbackCard extends StatelessWidget {
                 ),
               ),
               Container(
-                width: 24,
-                height: 24,
-                decoration: const BoxDecoration(
-                  color: AppColors.secondaryContainer,
-                  shape: BoxShape.circle,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.successSoft,
+                  borderRadius: BorderRadius.circular(999),
                 ),
-                child: const Icon(
-                  Icons.check_rounded,
-                  size: 15,
-                  color: AppColors.secondary,
+                child: const Text(
+                  'Live',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.success,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
             decoration: BoxDecoration(
-              color: AppColors.surfaceLow,
-              borderRadius: BorderRadius.circular(14),
+              color: palette.cardSubtle,
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: const Wrap(
+            child: Wrap(
               alignment: WrapAlignment.spaceBetween,
               spacing: 8,
               runSpacing: 6,
               children: <Widget>[
-                _CardChip(icon: Icons.person_outline, label: 'Details'),
-                _CardChip(icon: Icons.edit_note_rounded, label: 'Issue'),
-                _CardChip(icon: Icons.photo_outlined, label: 'Media'),
+                _MiniTag(
+                  icon: Icons.person_outline,
+                  label: 'User',
+                  color: palette.inkPrimary,
+                ),
+                _MiniTag(
+                  icon: Icons.bug_report_outlined,
+                  label: 'Bug',
+                  color: palette.inkPrimary,
+                ),
+                _MiniTag(
+                  icon: Icons.perm_media_outlined,
+                  label: 'Media',
+                  color: palette.inkPrimary,
+                ),
               ],
             ),
           ),
@@ -507,25 +431,30 @@ class _FloatingFeedbackCard extends StatelessWidget {
   }
 }
 
-class _CardChip extends StatelessWidget {
-  const _CardChip({required this.icon, required this.label});
+class _MiniTag extends StatelessWidget {
+  const _MiniTag({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
 
   final IconData icon;
   final String label;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Icon(icon, size: 14, color: AppColors.primary),
+        Icon(icon, size: 14, color: AppColors.primaryContainer),
         const SizedBox(width: 4),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: AppColors.inkPrimary,
+            color: color,
           ),
         ),
       ],

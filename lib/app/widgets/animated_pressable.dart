@@ -102,23 +102,27 @@ class _StaggeredEntranceState extends State<StaggeredEntrance>
 
 Route<T> buildSmoothRoute<T>(Widget page) {
   return PageRouteBuilder<T>(
-    transitionDuration: const Duration(milliseconds: 340),
+    transitionDuration: const Duration(milliseconds: 360),
     reverseTransitionDuration: const Duration(milliseconds: 280),
     pageBuilder: (_, _, _) => page,
-    transitionsBuilder: (_, animation, _, child) {
+    transitionsBuilder: (_, animation, secondaryAnimation, child) {
       final curved = CurvedAnimation(
         parent: animation,
-        curve: Curves.easeOutCubic,
+        curve: const Cubic(0.16, 1, 0.3, 1),
         reverseCurve: Curves.easeInCubic,
       );
       final slide = Tween<Offset>(
-        begin: const Offset(0.08, 0),
+        begin: const Offset(0.06, 0),
         end: Offset.zero,
       ).animate(curved);
+      final scale = Tween<double>(begin: 0.985, end: 1.0).animate(curved);
 
       return FadeTransition(
         opacity: curved,
-        child: SlideTransition(position: slide, child: child),
+        child: SlideTransition(
+          position: slide,
+          child: ScaleTransition(scale: scale, child: child),
+        ),
       );
     },
   );
