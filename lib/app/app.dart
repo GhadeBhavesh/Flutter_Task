@@ -84,13 +84,8 @@ class _AuthGate extends StatelessWidget {
           switchInCurve: Curves.easeOutCubic,
           switchOutCurve: Curves.easeInCubic,
           child: switch (state.status) {
-            AuthStatus.unknown => const Scaffold(
+            AuthStatus.unknown => const _SplashScreen(
               key: ValueKey<String>('auth-splash'),
-              body: Center(
-                child: CircularProgressIndicator(
-                  color: AppColors.primaryContainer,
-                ),
-              ),
             ),
             AuthStatus.authenticated when state.owner != null =>
               UserDetailsScreen(
@@ -103,6 +98,71 @@ class _AuthGate extends StatelessWidget {
           },
         );
       },
+    );
+  }
+}
+
+class _SplashScreen extends StatelessWidget {
+  const _SplashScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Container(
+              width: 84,
+              height: 84,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[
+                    AppColors.primaryContainer,
+                    AppColors.primary,
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: AppColors.primaryContainer.withValues(alpha: 0.28),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.bug_report_rounded,
+                size: 42,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'BugTrack',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
+                color: palette.inkPrimary,
+              ),
+            ),
+            const SizedBox(height: 14),
+            const SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.2,
+                color: AppColors.primaryContainer,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
